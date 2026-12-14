@@ -1,0 +1,46 @@
+---
+# Дополнительное задание 1: пример из шага 5 Части 1,
+# переписанный с ad-hoc команд на плейбук
+
+- name: File operations playbook
+  hosts: my_servers
+  connection: local
+
+  vars:
+    file_path: /root/test.txt
+    first_content: test_file_content
+    second_content: new_modified_content
+
+  tasks:
+    - name: 1. Create text file
+      copy:
+        content: "{{ first_content }}"
+        dest: "{{ file_path }}"
+
+    - name: 2. Check file exists
+      stat:
+        path: "{{ file_path }}"
+      register: file_stat
+
+    - name: 2. Read file content
+      slurp:
+        src: "{{ file_path }}"
+      register: file_content
+
+    - name: 2. Assert file exists and contains expected text
+      assert:
+        that:
+          - file_stat.stat.exists
+          - file_content.content | b64decode == first_content
+        success_msg: "Файл существует и содержит ожидаемый текст"
+        fail_msg: "Проверка файла не прошла"
+
+    - name: 3. Change file content
+      copy:
+        content: "{{ second_content }}"
+        dest: "{{ file_path }}"
+
+    - name: 4. Remove file
+      file:
+        path: "{{ file_path }}"
+        state: absent
